@@ -36,6 +36,10 @@ The join is on the exact HP term. A disease annotated with a child of the test's
 - **Second opinion.** Jev (TypeSafe System One) judged the same claims with the same four verdicts. It returns a choice and probabilities, no explanation and no error code.
 - **2-hop estimates.** Each stratum's sample rates are weighted by the number of pairs of that stratum a variant keeps.
 
+## The topic pages
+
+The Diabetes and Hypertension pages list every link, from any source, whose target is one of the topic's root terms or a term below one (`pipeline/06_topics.sql` names the roots). A second review round of 180 links, judged by three agents against the same protocol and taxonomy, covers what the main sample missed: small sources in full, up to 12 links per target term for large ones, and up to 30 inferred pairs on each side of the strict 2-hop filter. Those verdicts appear only on the topic pages and do not enter the figures elsewhere. Rates on the topic pages are weighted from the reviewed links back to all links of that source.
+
 ## How far to trust the verdicts
 
 ```js

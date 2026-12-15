@@ -23,6 +23,10 @@ sample:
     duckdb -c ".read pipeline/04_sample_review.sql"
     uv run pipeline/make_batches.py
 
+# Build the diabetes and hypertension topic tables and draw their review items
+topics:
+    duckdb -c ".read pipeline/06_topics.sql"
+
 # Second-opinion verdicts from Jev (needs JEV_API_KEY)
 jev:
     uv run review/jev_judge.py

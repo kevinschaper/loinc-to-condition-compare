@@ -63,13 +63,15 @@ def post(client: httpx.Client, item: dict) -> dict:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(); ap.add_argument("--limit", type=int, default=0); args = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--items", type=pathlib.Path, default=ITEMS, help="items file; defaults to review/items.jsonl")
+    args = ap.parse_args()
     key = os.environ.get("JEV_API_KEY") or os.environ.get("TYPESAFE_API_KEY")
     if not key:
         sys.exit("set JEV_API_KEY or TYPESAFE_API_KEY")
     OUT.parent.mkdir(exist_ok=True)
     done = {json.loads(l)["item_id"] for l in OUT.open()} if OUT.exists() else set()
-    items = [i for i in map(json.loads, ITEMS.open()) if i["item_id"] not in done]
+    items = [i for i in map(json.loads, args.items.open()) if i["item_id"] not in done]
     if args.limit:
         items = items[:args.limit]
     print(f"{len(done)} done, {len(items)} to go", file=sys.stderr)

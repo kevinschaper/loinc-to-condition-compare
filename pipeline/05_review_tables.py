@@ -2,9 +2,10 @@
 
     uv run pipeline/05_review_tables.py
 
-Inputs:  review/items.parquet, review/judgments/agent_batch_*.jsonl, review/judgments/jev.jsonl,
+Inputs:  review/items.parquet, review/judgments/agent_*.jsonl, review/judgments/jev.jsonl,
          review/pilot/*.out.jsonl, review/taxonomy.yaml, src/data/twohop_strata_wide.parquet
-Outputs (src/data/): review_items, review_errors, taxonomy, twohop_variant_quality (.parquet)
+Outputs (src/data/): review_items, review_errors, taxonomy, twohop_variant_quality,
+         topic_review, topic_errors (.parquet)
 """
 # /// script
 # requires-python = ">=3.11"
@@ -33,7 +34,7 @@ con.execute("COPY taxonomy_df TO 'src/data/taxonomy.parquet' (FORMAT parquet)")
 con.execute("""
 CREATE TABLE agent AS
 SELECT item_id, verdict, error_codes, error_note, weak_link, confidence
-FROM read_json('review/judgments/agent_batch_*.jsonl',
+FROM read_json('review/judgments/agent_*.jsonl',
      columns = {item_id: 'VARCHAR', verdict: 'VARCHAR', error_codes: 'VARCHAR[]', error_note: 'VARCHAR', weak_link: 'VARCHAR', confidence: 'VARCHAR'});
 -- A few items the reviewers coded "other" are moved to codes added after the review; see review/recode.tsv.
 CREATE TABLE recode AS SELECT * FROM read_csv('review/recode.tsv', delim = '\t', header = true);
@@ -92,5 +93,20 @@ COPY (
          sum(n_pairs * p_correct) AS est_correct_pairs
   FROM pop JOIN s USING (tier, spread) WHERE keep = 1 GROUP BY variant ORDER BY n_pairs DESC
 ) TO 'src/data/twohop_variant_quality.parquet' (FORMAT parquet);
+
+-- Topic pages: verdicts for any link into a topic, whether it was judged in the main sample
+-- (agent_batch_*) or in the topic round (agent_topic_*). These do not enter review_items.
+CREATE TABLE topic_review AS
+SELECT l.item_id, a.verdict, a.error_codes, a.error_note, nullif(a.weak_link, '') AS weak_link, a.confidence,
+       j.verdict AS jev_verdict, j.p_accurate AS jev_p_accurate,
+       l.item_id IN (SELECT item_id FROM 'review/items.parquet') AS from_main_sample
+FROM (SELECT DISTINCT item_id FROM 'src/data/topic_links.parquet') l
+JOIN agent a USING (item_id) LEFT JOIN jev j USING (item_id);
+COPY topic_review TO 'src/data/topic_review.parquet' (FORMAT parquet);
+COPY (
+  SELECT r.item_id, u.code, u.pos = 1 AS is_primary, t.group_name, t.code_name, t.code_order
+  FROM topic_review r, unnest(r.error_codes) WITH ORDINALITY AS u(code, pos)
+  LEFT JOIN taxonomy_df t ON t.code = u.code
+) TO 'src/data/topic_errors.parquet' (FORMAT parquet);
 """)
 print(con.sql("SELECT source, count(*) n, count(verdict) judged, count(jev_verdict) jev FROM review_items GROUP BY 1 ORDER BY 1"))

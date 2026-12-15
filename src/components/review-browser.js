@@ -1,4 +1,5 @@
 import {html} from "npm:htl";
+import css from "./review-browser.css.js";
 import {VERDICTS, VERDICT_LABEL, VERDICT_COLOR, SERIES_ORDER} from "./charts.js";
 
 const SERIES_SHORT = {
@@ -27,14 +28,16 @@ const dot = (v) => html`<span class="rb-dot" style="background:${VERDICT_COLOR[v
  * items: rows of review_items with `codes` (array of error code ids).
  * taxonomy: [{code, code_name, group_name}] in display order.
  */
-export function reviewBrowser(items, taxonomy, {pageSize = 40} = {}) {
+export function reviewBrowser(items, taxonomy, {pageSize = 40, seriesOrder = SERIES_ORDER, seriesTitle = "Source", termFacet = false, noun = "reviewed items"} = {}) {
   const codeName = new Map(taxonomy.map((t) => [t.code, t.code_name]));
   const usedCodes = new Set(items.flatMap((d) => d.codes));
   const facets = [
-    {id: "series", title: "Source", values: SERIES_ORDER.map((s) => ({key: s, label: SERIES_SHORT[s] ?? s})), get: (d) => [d.series], stacked: true},
+    {id: "series", title: seriesTitle, values: seriesOrder.filter((s) => items.some((d) => d.series === s)).map((s) => ({key: s, label: SERIES_SHORT[s] ?? s})), get: (d) => [d.series], stacked: true},
     {id: "verdict", title: "Reviewer verdict", values: VERDICTS.filter((v) => items.some((d) => d.verdict === v)).map((v) => ({key: v, label: VERDICT_LABEL[v], color: VERDICT_COLOR[v]})), get: (d) => [d.verdict]},
     {id: "jev", title: "Second judge (Jev)", values: JEV.map((k) => ({key: k, label: k})), get: (d) => [d.jev]},
     {id: "target", title: "Target", values: TARGETS.map((k) => ({key: k, label: k})), get: (d) => [d.target]},
+    ...(termFacet ? [{id: "term", title: "Target term", get: (d) => [d.object_label],
+      values: [...new Set(items.map((d) => d.object_label))].map((k) => ({key: k, label: k, n: items.filter((d) => d.object_label === k).length})).sort((a, b) => b.n - a.n)}] : []),
     {id: "code", title: "Error code", values: taxonomy.filter((t) => usedCodes.has(t.code)).map((t) => ({key: t.code, label: t.code_name, group: t.group_name})), get: (d) => d.codes, long: true}
   ];
   for (const d of items) {
@@ -57,7 +60,9 @@ export function reviewBrowser(items, taxonomy, {pageSize = 40} = {}) {
   search.oninput = () => { state.q = search.value.trim().toLowerCase(); state.limit = pageSize; render(); };
   const rail = html`<div class="rb-facets"></div>`;
   const results = html`<div class="rb-results"></div>`;
-  const root = html`<div class="rb"><aside class="rb-rail">${search}${rail}</aside>${results}</div>`;
+  const style = document.createElement("style");
+  style.textContent = css;
+  const root = html`<div class="rb">${style}<aside class="rb-rail">${search}${rail}</aside>${results}</div>`;
 
   function toggle(fid, key) {
     const s = state.sel[fid];
@@ -146,7 +151,7 @@ export function reviewBrowser(items, taxonomy, {pageSize = 40} = {}) {
     more.onclick = () => { state.limit += pageSize; render(); };
     results.replaceChildren(html`
       <div class="rb-summary">
-        <div class="rb-count"><strong>${hits.length.toLocaleString("en-US")}</strong> of ${items.length} reviewed items ${chips}${active.length || state.q ? clearAll : ""}</div>
+        <div class="rb-count"><strong>${hits.length.toLocaleString("en-US")}</strong> of ${items.length} ${noun} ${chips}${active.length || state.q ? clearAll : ""}</div>
         ${hits.length ? html`<div class="rb-mix" role="img" aria-label="Verdict mix of the filtered items">${mix.map((m) => html`<span style="flex:${m.n};background:${VERDICT_COLOR[m.v]}" title=${`${VERDICT_LABEL[m.v]}: ${m.n}`}></span>`)}</div>
         <div class="rb-legend">${mix.map((m) => html`<span>${dot(m.v)}${VERDICT_LABEL[m.v]} ${m.n} · ${Math.round((100 * m.n) / hits.length)}%</span>`)}</div>` : ""}
       </div>

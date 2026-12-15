@@ -15,6 +15,13 @@ export default {
       ]
     },
     {
+      name: "Topics",
+      pages: [
+        {name: "Diabetes", path: "/diabetes"},
+        {name: "Hypertension", path: "/hypertension"}
+      ]
+    },
+    {
       name: "Review",
       pages: [
         {name: "Error taxonomy", path: "/errors"},

@@ -1,5 +1,7 @@
 # LOINC → condition compare
 
+**Dashboard: https://kevinschaper.github.io/loinc-to-condition-compare/**
+
 A dashboard that reviews and compares associations from LOINC lab tests to HPO phenotypes and MONDO diseases across four sources:
 
 | Source | Links |
@@ -20,6 +22,7 @@ The site is [Observable Framework](https://observablehq.com/framework/): static 
 | `pipeline/02_extract_sources.py` | Flattens the curated sources to one row per link |
 | `pipeline/03_build.sql` | Builds the assertion table, the 2-hop paths, pairs and filter variants, and the automatic checks |
 | `pipeline/04_sample_review.sql` | Draws the stratified review sample (deterministic) |
+| `pipeline/06_topics.sql` | Builds the diabetes and hypertension topic tables and draws their review items |
 | `pipeline/05_review_tables.py` | Joins items, verdicts and taxonomy into the tables the site reads |
 | `review/PROTOCOL.md`, `review/taxonomy.yaml` | What the reviewers were told, and the error codes |
 | `review/pilot/`, `review/judgments/` | The open-coding pilot, the ten agent batches, and Jev's verdicts |
